@@ -3,7 +3,7 @@
  * Daten über den Websocket-Befehl pebs_update_ueberwachung/daten (nur Administratoren), Änderungen über die Dienste.
  * Optionen: tab (vorschlaege, pakete, laeufe), titel.
  */
-const VERSION = "1.1.1";
+const VERSION = "1.2.0";
 const DOMAIN = "pebs_update_ueberwachung";
 const HERKUNFT = "peBs Update-Überwachung";
 
@@ -2119,6 +2119,7 @@ class PebsWeitergeben {
           kontext: PebsWeitergeben.kuerzen([e.titel, e.text].filter(Boolean).join("\n\n"), 4000), text, wann,
           ...(stunden ? { stunden: Number(stunden) } : {}), pfad: `${window.location.pathname}${window.location.search}`.slice(0, 300),
           ...(f.auf ? { antwort_auf: f.auf } : {}), ...(e.erledigen ? { erledigen: e.erledigen } : {}),
+          ...(PebsWeitergeben.reiterVon(karte) ? { reiter: PebsWeitergeben.reiterVon(karte) } : {}),
         },
       });
       const a = (r && r.response) || {};
@@ -2132,6 +2133,77 @@ class PebsWeitergeben {
     } finally {
       el.disabled = false;
     }
+  }
+
+  // ---- Fragen an Claude zählen (orange Zahl am Eintrag, am Bereich und am Reiter)
+
+  static reiterVon(karte) {
+    try {
+      const r = karte && typeof karte.pebsReiter === "function" ? karte.pebsReiter() : "";
+      const t = String(r || "").trim();
+      return /^[^\s<>"'`\\/?#&]{1,40}$/.test(t) ? t : "";
+    } catch (x) {
+      return "";
+    }
+  }
+
+  static claudeWerte(karte) {
+    const h = karte && karte._hass;
+    const st = h && h.states && h.states[PebsWeitergeben.CLAUDE_SENSOR];
+    return (st && st.attributes) || {};
+  }
+
+  static claudeOffen(karte, ...eintraege) {
+    const s = PebsWeitergeben.claudeWerte(karte).claude_schluessel;
+    if (!s || typeof s !== "object") return 0;
+    return eintraege.flat(4).filter(Boolean).reduce((n, e) => {
+      const k = typeof e === "string" ? e : PebsWeitergeben.schluessel(e);
+      return n + (Number(s[k]) || 0);
+    }, 0);
+  }
+
+  static claudeAnzahl(karte, quelle, ...ids) {
+    return PebsWeitergeben.claudeOffen(karte, ids.flat(4).filter((id) => id !== undefined && id !== null && id !== "").map((id) => ({ id: String(id), quelle })));
+  }
+
+  static claudeJeReiter(karte, quelle, reiter = [], rest = reiter[0]) {
+    const r = PebsWeitergeben.claudeWerte(karte).claude_reiter;
+    const q = r && typeof r === "object" && r[quelle] && typeof r[quelle] === "object" ? r[quelle] : {};
+    const aus = {};
+    reiter.forEach((x) => { aus[x] = 0; });
+    Object.entries(q).forEach(([x, n]) => {
+      const ziel = Object.prototype.hasOwnProperty.call(aus, x) ? x : rest;
+      if (ziel !== undefined) aus[ziel] = (aus[ziel] || 0) + (Number(n) || 0);
+    });
+    return aus;
+  }
+
+  static claudeReiter(karte, quelle, reiter) {
+    const r = PebsWeitergeben.claudeWerte(karte).claude_reiter;
+    const q = r && typeof r === "object" ? r[quelle] : null;
+    if (!q || typeof q !== "object") return 0;
+    if (reiter === undefined || reiter === null) return Object.values(q).reduce((n, x) => n + (Number(x) || 0), 0);
+    return Number(q[String(reiter)]) || 0;
+  }
+
+  static claudeZahl(karte, n, opt = {}) {
+    const z = Number(n) || 0;
+    if (z <= 0) return "";
+    if (karte) PebsWeitergeben.binden(karte);
+    const titel = opt.titel || `${z === 1 ? "1 Frage" : `${z} Fragen`} an Claude – offen oder die Antwort noch nicht gesehen`;
+    return `<span class="pebs-claude-zahl" title="${PebsWeitergeben.esc(titel)}"><ha-icon icon="mdi:chat-question-outline"></ha-icon>${z > 99 ? "99+" : z}</span>`;
+  }
+
+  static claudeNeu(karte, hass) {
+    const st = hass && hass.states && hass.states[PebsWeitergeben.CLAUDE_SENSOR];
+    if (!karte || karte.__pebsClaudeObj === st) return false;
+    karte.__pebsClaudeObj = st;
+    const a = (st && st.attributes) || {};
+    const stand = JSON.stringify([a.claude_schluessel || null, a.claude_reiter || null]);
+    const erst = karte.__pebsClaudeStand === undefined;
+    if (karte.__pebsClaudeStand === stand) return false;
+    karte.__pebsClaudeStand = stand;
+    return !erst;
   }
 
   static zeitText(iso) {
@@ -2269,7 +2341,12 @@ PebsWeitergeben.liste = null;
 PebsWeitergeben.fragenCache = new Map(); // Herkunft → { zeit, liste, darf, sofort, naechster, laedt, karten, uhr }
 PebsWeitergeben.hinweise = new Map(); // Schlüssel → Hinweis nach dem Senden
 PebsWeitergeben.neuGezeigt = new Set(); // Antworten, die beim Zeigen neu waren (bleiben bis zum Neuladen markiert)
-PebsWeitergeben.STIL = `.pebs-wg { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:8px 0 2px; }
+PebsWeitergeben.CLAUDE_SENSOR = "sensor.pebs_assistent_in_arbeit"; // Zahlen der Fragen an Claude (Assistent ab 1.97.0)
+PebsWeitergeben.STIL = `.pebs-claude-zahl { display:inline-flex; align-items:center; justify-content:center; gap:2px; box-sizing:border-box;
+    min-width:20px; height:20px; padding:0 6px 0 4px; margin-inline-start:6px; border-radius:10px; font-size:12px; font-weight:600; line-height:1;
+    letter-spacing:0; vertical-align:middle; flex:none; white-space:nowrap; background:var(--accent-color, #ff9800); color:var(--text-accent-color, #fff); }
+  .pebs-claude-zahl ha-icon { --mdc-icon-size:13px; width:13px; height:13px; display:inline-flex; flex:none; margin:0; color:inherit; }
+  .pebs-wg { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin:8px 0 2px; }
   .pebs-wg .pebs-wg-knopf.pebs-wg-knopf { all:unset; box-sizing:border-box; display:inline-flex; align-items:center; gap:5px; min-height:30px;
     padding:4px 12px; margin:0; border-radius:16px; border:1px solid var(--divider-color, #ddd); font:inherit; font-size:.85rem; line-height:1.2;
     white-space:nowrap; color:var(--primary-color, #03a9f4); background:transparent; cursor:pointer; -webkit-user-select:none; user-select:none; }
@@ -2572,9 +2649,13 @@ class PebsUpdateUeberwachungKarte extends HTMLElement {
     if (this._abo) { Promise.resolve(this._abo).then((ab) => ab && ab()).catch(() => {}); this._abo = null; }
   }
 
+  // Reiter für die Fragen an Claude (Baustein „Weitergeben“ schickt ihn mit)
+  pebsReiter() { return this._tab; }
+
   set hass(hass) {
     const erst = !this._hass;
     this._hass = hass;
+    if (PebsWeitergeben.claudeNeu(this, hass) && !erst && this._d) this._render();
     const dunkel = !!hass.themes?.darkMode;
     if (dunkel !== this._dunkel) { this._dunkel = dunkel; if (this._d) this._render(); }
     if (erst) { this._laden(); this._abonnieren(); }
@@ -2643,7 +2724,8 @@ class PebsUpdateUeberwachungKarte extends HTMLElement {
     else if (!d) inhalt = `<div class="leer">Lade …</div>`;
     else inhalt = this[`_tab_${this._tab}`]();
     const neu = d?.zahlen?.ungelesen || 0;
-    const tabs = TABS.map(([k, t, i]) => `<button class="tab ${k === this._tab ? "an" : ""}" data-tab="${k}"><ha-icon icon="${i}"></ha-icon><span>${t}</span>${k === "vorschlaege" ? this._orange(neu) : ""}</button>`).join("");
+    const cz = PebsWeitergeben.claudeJeReiter(this, HERKUNFT, TABS.map((t) => t[0])); // Fragen an Claude je Reiter (ältere ohne Reiter beim ersten)
+    const tabs = TABS.map(([k, t, i]) => `<button class="tab ${k === this._tab ? "an" : ""}" data-tab="${k}"><ha-icon icon="${i}"></ha-icon><span>${t}</span>${k === "vorschlaege" ? this._orange(neu) : ""}${PebsWeitergeben.claudeZahl(this, cz[k])}</button>`).join("");
     const letzte = d?.laeufe?.[0];
     this.shadowRoot.innerHTML = `
       <style>${this._css()}</style>
@@ -2687,6 +2769,7 @@ class PebsUpdateUeberwachungKarte extends HTMLElement {
   _hilfeAllgemein() {
     return this._hilfe("allgemein", "Wichtig zu wissen", [
       "<b>Claude antworten:</b> Hast du Claude über „Claude fragen“ zu einem Eintrag gefragt, steht unter der letzten Antwort <b>Antworten</b>. Das Feld öffnet sich genau dort; deine Antwort geht als weitere Frage zum selben Eintrag, und Claude sieht dazu seine Antwort davor.",
+      "<b>Fragen an Claude als orange Zahl (neu in 1.2):</b> Hast du über „Claude fragen“ etwas gefragt, steht eine orange Zahl mit Sprechblase am Reiter, an dem du gefragt hast, und am Knopf „Claude fragen“ – genauso links im Menü und oben am Tab. Sie zählt vom Absenden, bis du die Antwort gesehen hast. Grau ist sie, wenn „Fragen an Claude“ im Balken über der Karte nicht mitzählt.",
       "<b>Zuletzt aktualisiert (neu in 1.1):</b> Beim ⟳ steht immer mit Datum und Uhrzeit, wann die Daten zuletzt geholt wurden. Drückst du darauf, dreht es sich, bis es fertig ist – danach steht dort die neue Zeit.",
       "<b>Was hier passiert:</b> Home Assistant sammelt zweimal am Tag die Release-Notes neuer Versionen deiner Integrationen, Karten, Themes und Apps. Einmal pro Woche (sonntags) liest Claude sie durch, dazu die Neuerungen von Home Assistant, die offenen Reparaturhinweise und die Warnungen über Veraltetes im Protokoll.",
       "<b>Deine peBs-Integrationen:</b> Bei allem, was wegfällt („deprecated“), sucht Claude in deinen eigenen Integrationen, Karten, Automationen und Skripten, ob du es benutzt. Nur dann steht es unter „Muss geändert werden“.",
