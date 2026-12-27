@@ -1,0 +1,163 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "peBs Update-Überwachung",
+        "description": "Collects new versions and deprecation notices and shows the suggestions Claude makes from them. Nothing to enter; nothing is installed or changed."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "peBs Update-Überwachung is already set up."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "ungelesen": {
+        "name": "Unread suggestions"
+      },
+      "letzte_pruefung": {
+        "name": "Last review"
+      }
+    }
+  },
+  "selector": {
+    "hinweis_status": {
+      "options": {
+        "offen": "open",
+        "zu_pruefen": "to check",
+        "zu_klaeren": "to clarify",
+        "wartet": "waiting for an answer",
+        "spaeter": "later",
+        "erledigt": "done",
+        "hat_sich_erledigt": "nothing to do",
+        "abgelehnt": "no – I won't do it",
+        "ignoriert": "ignored"
+      }
+    },
+    "gelesen_alle": {
+      "options": {
+        "alle": "all",
+        "muss": "Must be changed",
+        "lohnt": "Worth it for you"
+      }
+    }
+  },
+  "services": {
+    "anweisung": {
+      "name": "Instructions for Claude",
+      "description": "Returns the instructions for the scheduled Claude task."
+    },
+    "offene_pruefung": {
+      "name": "Get pending reviews",
+      "description": "New versions with release notes, repair issues and deprecation warnings nobody has reviewed yet."
+    },
+    "code_suchen": {
+      "name": "Search your own code",
+      "description": "Searches the peBs integrations and cards, pyscript, automations, scripts and packages for pieces of text. Credentials are masked.",
+      "fields": {
+        "muster": {
+          "name": "Patterns",
+          "description": "Up to 10 pieces of text of at least 4 characters."
+        }
+      }
+    },
+    "pruefung_speichern": {
+      "name": "Save review",
+      "description": "Saves the suggestions of the Claude task and which packages were reviewed.",
+      "fields": {
+        "eintraege": {
+          "name": "Entries",
+          "description": "List of suggestions."
+        },
+        "geprueft": {
+          "name": "Reviewed",
+          "description": "Reviewed packages with version."
+        },
+        "lauf": {
+          "name": "Run",
+          "description": "Summary at the end."
+        }
+      }
+    },
+    "daten": {
+      "name": "Get data",
+      "description": "All suggestions, packages and runs, or a single suggestion.",
+      "fields": {
+        "nummer": {
+          "name": "Number",
+          "description": "Only the suggestion with this number."
+        }
+      }
+    },
+    "aktualisieren": {
+      "name": "Fetch release notes",
+      "description": "Fetches the release notes of new versions now."
+    },
+    "hinweis_antwort": {
+      "name": "Answer a suggestion",
+      "description": "Sets the state of a suggestion. Open takes the answer back.",
+      "fields": {
+        "id": {
+          "name": "Suggestion",
+          "description": "Number or ID of the suggestion."
+        },
+        "status": {
+          "name": "State",
+          "description": "New state."
+        },
+        "spaeter": {
+          "name": "Later on",
+          "description": "Only for later: the day the suggestion comes back."
+        }
+      }
+    },
+    "gelesen": {
+      "name": "Mark as read",
+      "description": "Marks suggestions as read or unread.",
+      "fields": {
+        "ids": {
+          "name": "Suggestions",
+          "description": "List of IDs or numbers."
+        },
+        "alle": {
+          "name": "All",
+          "description": "All unread ones, optionally of one group only."
+        },
+        "ungelesen": {
+          "name": "Unread again",
+          "description": "Take the mark back."
+        }
+      }
+    },
+    "eintrag_erledigt": {
+      "name": "Tick off entry (peBs Assistent)",
+      "description": "For peBs Assistent: ticks off a suggestion when you said so in a question, or takes that back.",
+      "fields": {
+        "ziel": {
+          "name": "Target",
+          "description": "hinweis: followed by the ID."
+        },
+        "auftrag": {
+          "name": "Job",
+          "description": "ID of the job."
+        },
+        "grund": {
+          "name": "Reason",
+          "description": "Your answer."
+        },
+        "antwort": {
+          "name": "Answer",
+          "description": "The assistant's answer."
+        },
+        "rueckgaengig": {
+          "name": "Undo",
+          "description": "Take it back."
+        },
+        "ziele": {
+          "name": "Targets",
+          "description": "When undoing: all entries ticked off then."
+        }
+      }
+    }
+  }
+}

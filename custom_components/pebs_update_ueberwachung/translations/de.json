@@ -1,0 +1,163 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "peBs Update-Überwachung",
+        "description": "Sammelt neue Versionen und Hinweise auf Veraltetes und zeigt die Vorschläge, die Claude daraus macht. Es gibt nichts einzugeben; installiert oder geändert wird nichts."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "peBs Update-Überwachung ist schon eingerichtet."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "ungelesen": {
+        "name": "Ungelesene Vorschläge"
+      },
+      "letzte_pruefung": {
+        "name": "Letzte Prüfung"
+      }
+    }
+  },
+  "selector": {
+    "hinweis_status": {
+      "options": {
+        "offen": "offen",
+        "zu_pruefen": "zu prüfen",
+        "zu_klaeren": "zu klären",
+        "wartet": "wartet auf Antwort",
+        "spaeter": "später",
+        "erledigt": "erledigt",
+        "hat_sich_erledigt": "nichts zu tun",
+        "abgelehnt": "nein – mache ich nicht",
+        "ignoriert": "ignoriert"
+      }
+    },
+    "gelesen_alle": {
+      "options": {
+        "alle": "alle",
+        "muss": "Muss geändert werden",
+        "lohnt": "Lohnt sich für dich"
+      }
+    }
+  },
+  "services": {
+    "anweisung": {
+      "name": "Arbeitsanweisung für Claude",
+      "description": "Gibt die Arbeitsanweisung der geplanten Claude-Aufgabe zurück."
+    },
+    "offene_pruefung": {
+      "name": "Offene Prüfungen abrufen",
+      "description": "Neue Versionen mit Release-Notes, Reparaturhinweise und Warnungen über Veraltetes, die noch niemand durchgesehen hat."
+    },
+    "code_suchen": {
+      "name": "Im eigenen Code suchen",
+      "description": "Sucht Textstücke in den peBs-Integrationen und -Karten, pyscript, Automationen, Skripten und Paketen. Zugangsdaten werden verdeckt.",
+      "fields": {
+        "muster": {
+          "name": "Muster",
+          "description": "Bis zu 10 Textstücke ab 4 Zeichen."
+        }
+      }
+    },
+    "pruefung_speichern": {
+      "name": "Prüfung speichern",
+      "description": "Speichert die Vorschläge der Claude-Aufgabe und welche Pakete durchgesehen sind.",
+      "fields": {
+        "eintraege": {
+          "name": "Einträge",
+          "description": "Liste der Vorschläge."
+        },
+        "geprueft": {
+          "name": "Geprüft",
+          "description": "Durchgesehene Pakete mit Version."
+        },
+        "lauf": {
+          "name": "Lauf",
+          "description": "Zusammenfassung zum Schluss."
+        }
+      }
+    },
+    "daten": {
+      "name": "Daten abrufen",
+      "description": "Alle Vorschläge, Pakete und Läufe – oder nur ein Vorschlag.",
+      "fields": {
+        "nummer": {
+          "name": "Nummer",
+          "description": "Nur der Vorschlag mit dieser Nummer."
+        }
+      }
+    },
+    "aktualisieren": {
+      "name": "Release-Notes holen",
+      "description": "Holt sofort die Release-Notes neuer Versionen."
+    },
+    "hinweis_antwort": {
+      "name": "Vorschlag abhaken",
+      "description": "Setzt den Zustand eines Vorschlags, wie bei Zu tun im peBs Assistenten. Offen nimmt die Antwort zurück.",
+      "fields": {
+        "id": {
+          "name": "Vorschlag",
+          "description": "Nummer oder Kennung des Vorschlags."
+        },
+        "status": {
+          "name": "Zustand",
+          "description": "Neuer Zustand."
+        },
+        "spaeter": {
+          "name": "Später am",
+          "description": "Nur für später: der Tag, an dem der Vorschlag wiederkommt."
+        }
+      }
+    },
+    "gelesen": {
+      "name": "Als gelesen markieren",
+      "description": "Markiert Vorschläge als gelesen oder wieder als ungelesen.",
+      "fields": {
+        "ids": {
+          "name": "Vorschläge",
+          "description": "Liste der Kennungen oder Nummern."
+        },
+        "alle": {
+          "name": "Alle",
+          "description": "Alle ungelesenen, auf Wunsch nur einer Gruppe."
+        },
+        "ungelesen": {
+          "name": "Wieder ungelesen",
+          "description": "Die Markierung zurücknehmen."
+        }
+      }
+    },
+    "eintrag_erledigt": {
+      "name": "Eintrag abhaken (peBs Assistent)",
+      "description": "Für den peBs Assistenten: hakt einen Vorschlag ab, wenn du das in einer Rückfrage so gesagt hast, oder nimmt das zurück.",
+      "fields": {
+        "ziel": {
+          "name": "Ziel",
+          "description": "hinweis: gefolgt von der Kennung."
+        },
+        "auftrag": {
+          "name": "Auftrag",
+          "description": "Kennung des Auftrags."
+        },
+        "grund": {
+          "name": "Grund",
+          "description": "Deine Antwort dazu."
+        },
+        "antwort": {
+          "name": "Antwort",
+          "description": "Die Antwort des Assistenten."
+        },
+        "rueckgaengig": {
+          "name": "Rückgängig",
+          "description": "Das Abhaken zurücknehmen."
+        },
+        "ziele": {
+          "name": "Ziele",
+          "description": "Beim Rückgängigmachen: alle damals abgehakten Einträge."
+        }
+      }
+    }
+  }
+}

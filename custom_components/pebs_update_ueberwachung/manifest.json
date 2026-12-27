@@ -1,0 +1,15 @@
+{
+  "domain": "pebs_update_ueberwachung",
+  "name": "peBs Update-Überwachung",
+  "after_dependencies": ["hassio", "system_log"],
+  "codeowners": ["@bryce2071"],
+  "config_flow": true,
+  "dependencies": ["frontend", "http", "websocket_api"],
+  "documentation": "https://github.com/bryce2071/peBs-ha-integrationen-update-berwachung",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/bryce2071/peBs-ha-integrationen-update-berwachung/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "1.0.0"
+}
