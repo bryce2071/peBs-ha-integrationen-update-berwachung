@@ -3,7 +3,7 @@
  * Daten über den Websocket-Befehl pebs_update_ueberwachung/daten (nur Administratoren), Änderungen über die Dienste.
  * Optionen: tab (vorschlaege, pakete, laeufe), titel.
  */
-const VERSION = "1.1.0";
+const VERSION = "1.1.1";
 const DOMAIN = "pebs_update_ueberwachung";
 const HERKUNFT = "peBs Update-Überwachung";
 
@@ -2686,6 +2686,7 @@ class PebsUpdateUeberwachungKarte extends HTMLElement {
 
   _hilfeAllgemein() {
     return this._hilfe("allgemein", "Wichtig zu wissen", [
+      "<b>Claude antworten:</b> Hast du Claude über „Claude fragen“ zu einem Eintrag gefragt, steht unter der letzten Antwort <b>Antworten</b>. Das Feld öffnet sich genau dort; deine Antwort geht als weitere Frage zum selben Eintrag, und Claude sieht dazu seine Antwort davor.",
       "<b>Zuletzt aktualisiert (neu in 1.1):</b> Beim ⟳ steht immer mit Datum und Uhrzeit, wann die Daten zuletzt geholt wurden. Drückst du darauf, dreht es sich, bis es fertig ist – danach steht dort die neue Zeit.",
       "<b>Was hier passiert:</b> Home Assistant sammelt zweimal am Tag die Release-Notes neuer Versionen deiner Integrationen, Karten, Themes und Apps. Einmal pro Woche (sonntags) liest Claude sie durch, dazu die Neuerungen von Home Assistant, die offenen Reparaturhinweise und die Warnungen über Veraltetes im Protokoll.",
       "<b>Deine peBs-Integrationen:</b> Bei allem, was wegfällt („deprecated“), sucht Claude in deinen eigenen Integrationen, Karten, Automationen und Skripten, ob du es benutzt. Nur dann steht es unter „Muss geändert werden“.",
