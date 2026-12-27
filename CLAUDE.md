@@ -20,3 +20,5 @@
 - **Zahlen:** orange = ungelesen und offen (`muss` + `lohnt`), auf jeder Stufe dieselbe Summe: Menü und Tab (peBs Menü-Zahlen, liest den Sensor), Reiter, Gruppe, „NEU“ am Eintrag. In der Karte heißt die Klasse `.g-zahl`; `.zahl` ist nur eine Anzahl.
 - **Claude-Aufgabe:** Änderungen am Ablauf nur in `arbeitsanweisung.md` (kommt mit der Integration). Braucht Claude einen neuen Dienst, muss er auch in `aufgabe.md` – dann den Text der geplanten Aufgabe neu setzen.
 - **Karte:** Die Blöcke „gleich in allen peBs-Karten“ (PebsPosition … PebsVerbund) unverändert aus den anderen Karten übernehmen. Neue Funktionen zugeklappt mit `_hilfe` auf dem betroffenen Reiter erklären.
+- **Geplante Aufgabe:** Der gespeicherte Text ist `aufgabe.md` plus zwei Hinweise für Claude: die Shell zum Auswerten großer Antworten und Warten, und der BestPracticeKey von ha-mcp (`ha_get_skill_guide`). Bei der nächsten Version in `aufgabe.md` übernehmen.
+- **Menü-Zahl:** Eintrag `pebs-update-ueberwachung-karte` in `www/peBs-menue-zahlen/peBs-menue-zahlen.js` (Liste `KARTEN`), Tab `updates` im Dashboard „Sonstiges“.
