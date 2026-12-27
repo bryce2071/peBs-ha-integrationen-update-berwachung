@@ -20,7 +20,8 @@
 - **Zahlen:** orange = ungelesen und offen (`muss` + `lohnt`), auf jeder Stufe dieselbe Summe: Menü und Tab (peBs Menü-Zahlen, liest den Sensor), Reiter, Gruppe, „NEU“ am Eintrag. In der Karte heißt die Klasse `.g-zahl`; `.zahl` ist nur eine Anzahl.
 - **Claude-Aufgabe:** Änderungen am Ablauf nur in `arbeitsanweisung.md` (kommt mit der Integration). Braucht Claude einen neuen Dienst, muss er auch in `aufgabe.md` – dann den Text der geplanten Aufgabe neu setzen.
 - **Karte:** Die Blöcke „gleich in allen peBs-Karten“ (PebsPosition … PebsVerbund) unverändert aus den anderen Karten übernehmen. Neue Funktionen zugeklappt mit `_hilfe` auf dem betroffenen Reiter erklären.
-- **Geplante Aufgabe:** Der gespeicherte Text ist `aufgabe.md` plus zwei Hinweise für Claude: die Shell zum Auswerten großer Antworten und Warten, und der BestPracticeKey von ha-mcp (`ha_get_skill_guide`). Bei der nächsten Version in `aufgabe.md` übernehmen.
+- **Geplante Aufgabe:** Der gespeicherte Text ist genau `aufgabe.md` (seit 1.0.2 mit den Hinweisen zu Shell und BestPracticeKey). Die Aufgabe in einem Chat **ohne** angehängtes GitHub-Repo anlegen – sonst hängt sie am Repo und schlägt fehl, sobald es weg ist.
+- **Betas (ab 1.0.2):** Der GitHub-Feed zeigt nur zehn Einträge. Fehlt darin die angebotene oder die zuletzt geprüfte Version (`logik.zu_kurz`), holt `kern._api` 60 Releases über die GitHub-API (ohne Schlüssel, 60 Abrufe je Stunde). `logik.auswahl` lässt Vorabversionen weg. `logik.LESER` erhöhen, wenn gespeicherte Notes neu geholt werden müssen (`uebersehen`).
 - **Menü-Zahl:** Eintrag `pebs-update-ueberwachung-karte` in `www/peBs-menue-zahlen/peBs-menue-zahlen.js` (Liste `KARTEN`), Tab `updates` im Dashboard „Sonstiges“.
 
 ## Dubletten (Regel für alle peBs-Integrationen, festgelegt am 27.12.2026)

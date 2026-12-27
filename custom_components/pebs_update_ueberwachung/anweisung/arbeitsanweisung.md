@@ -11,7 +11,7 @@ Ziel: Der Nutzer will nicht 100 Release-Notes lesen. Er will wissen, was er änd
 - `weitere`: so viele Pakete kommen danach noch. Speichere den Stapel (Schritt 4) und hol dann den nächsten, bis `pakete` leer ist.
 - `reparaturen` (offene Hinweise von Home Assistant), `warnungen` (Protokoll-Meldungen über Veraltetes), `eingerichtet` (benutzte Integrationen), `bekannte_vorschlaege` (gibt es schon, mit Stand). Diese vier sind in jedem Stapel gleich – nur einmal auswerten.
 
-Pakete der Art `system` haben keine Notes: Für `ha/core` lies den Beitrag zur neuesten Monatsversion auf home-assistant.io/blog (über die Websuche finden), vor allem „Backward-incompatible changes“, dazu die Entwickler-Hinweise auf developers.home-assistant.io/blog seit `zuletzt_geprueft` (beim ersten Mal: letzte zwei Monate). `ha/os` und `ha/supervisor` nur kurz auf wichtige Änderungen prüfen. Fehlen bei einem anderen Paket die Notes, ruf seine `url` ab; geht das nicht, Paket nicht als geprüft melden.
+Pakete der Art `system` haben keine Notes: Für `ha/core` lies den Beitrag zur neuesten Monatsversion auf home-assistant.io/blog (über die Websuche finden), vor allem „Backward-incompatible changes“, dazu die Entwickler-Hinweise auf developers.home-assistant.io/blog seit `zuletzt_geprueft` (beim ersten Mal: letzte zwei Monate). `ha/os` und `ha/supervisor` nur kurz auf wichtige Änderungen prüfen. Vorabversionen (Betas) sind schon weggelassen. Fehlen bei einem anderen Paket die Notes oder steht `neueste` nicht in `versionen`, ruf seine `url` ab; geht das nicht, Paket nicht als geprüft melden.
 
 ## 2. Beurteilen
 

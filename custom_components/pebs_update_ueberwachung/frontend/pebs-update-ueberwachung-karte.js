@@ -3,7 +3,7 @@
  * Daten über den Websocket-Befehl pebs_update_ueberwachung/daten (nur Administratoren), Änderungen über die Dienste.
  * Optionen: tab (vorschlaege, pakete, laeufe), titel.
  */
-const VERSION = "1.0.1";
+const VERSION = "1.0.2";
 const DOMAIN = "pebs_update_ueberwachung";
 const HERKUNFT = "peBs Update-Überwachung";
 
@@ -2897,6 +2897,7 @@ class PebsUpdateUeberwachungKarte extends HTMLElement {
         "Alles, was du über den Marketplace installiert hast (Integrationen, Karten, Themes), dazu Home Assistant selbst und deine Apps.",
         "Deine eigenen peBs-Integrationen stehen nicht in der Liste. Sie werden stattdessen danach durchsucht, ob sie etwas benutzen, das wegfällt.",
         "Apps in Portainer (Immich, Paperless …) haben ihre eigene Karte „peBs Portainer-Updates“.",
+        "Vorabversionen (Betas) werden übersprungen. Auch wenn ein Projekt viele davon veröffentlicht, sieht Claude die Neuerungen der fertigen Version durch.",
         "<b>Neues, noch nicht durchgesehen:</b> Claude sieht es sich beim nächsten Lauf an. Installieren kannst du Updates wie immer unter Einstellungen → Updates.",
       ])}`;
   }

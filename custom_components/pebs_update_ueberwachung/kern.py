@@ -127,18 +127,23 @@ class Kern:
         try:
             for p in self.pakete():
                 alt = self.daten["notizen"].get(p["key"]) or {}
-                if alt.get("version") == p["neueste"] or p["art"] == "system":
+                nachholen = p["art"] == "integration" and logik.uebersehen(alt, p)
+                if p["art"] == "system" or (alt.get("version") == p["neueste"] and not nachholen):
                     continue
                 if p["art"] == "app" and not p["update"] and p["key"] not in self.daten["geprueft"]:
                     self.daten["geprueft"][p["key"]] = p["neueste"]  # Ausgangspunkt: ab jetzt zählt jede neue Version
                     continue
                 try:
-                    liste = await (self._app_notizen(p) if p["art"] == "app" else self._feed(p["repo"]))
+                    liste = await (self._app_notizen(p) if p["art"] == "app" else self._releases(p))
                 except Exception as err:  # noqa: BLE001 – ein Paket darf die anderen nicht aufhalten
                     _LOGGER.debug("Release-Notes für %s nicht geholt: %s", p["name"], err)
                     fehler.append(p["name"])
                 else:
-                    self.daten["notizen"][p["key"]] = {"version": p["neueste"], "liste": liste, "zeit": self.zeit()}
+                    self.daten["notizen"][p["key"]] = {"version": p["neueste"], "liste": liste, "zeit": self.zeit(),
+                                                        "leser": logik.LESER}
+                    if nachholen and logik.enthaelt(liste, p["neueste"]) and logik.enthaelt(
+                            [{"version": self.daten["geprueft"].get(p["key"]) or ""}], p["neueste"]):
+                        del self.daten["geprueft"][p["key"]]  # galt als durchgesehen, die Notes fehlten aber
                     geholt += 1
                 await asyncio.sleep(ABRUF_PAUSE_S)
             self.daten["abruf"] = {"zeit": self.zeit(), "geholt": geholt, "fehler": fehler}
@@ -149,6 +154,25 @@ class Kern:
         if fehler:
             text += f" Nicht lesbar: {', '.join(fehler[:5])}{' …' if len(fehler) > 5 else ''}."
         return {"ok": True, "text": text, "geholt": geholt, "fehler": fehler}
+
+    async def _releases(self, p: dict[str, Any]) -> list[dict[str, str]]:
+        geprueft = self.daten["geprueft"].get(p["key"])
+        liste = await self._feed(p["repo"])
+        if logik.zu_kurz(liste, p["neueste"], geprueft):
+            try:
+                liste = await self._api(p["repo"]) or liste
+            except Exception as err:  # noqa: BLE001 – dann bleibt es beim Feed
+                _LOGGER.debug("Release-Liste für %s nicht geholt: %s", p["name"], err)
+        return logik.auswahl(liste, p["neueste"], geprueft)
+
+    async def _api(self, repo: str) -> list[dict[str, Any]]:
+        """Lange Liste über die GitHub-API – ohne Schlüssel nur 60 Abrufe je Stunde, deshalb nur, wenn nötig."""
+        async with asyncio.timeout(ABRUF_ZEIT_S):
+            async with async_get_clientsession(self.hass).get(
+                    f"https://api.github.com/repos/{repo}/releases?per_page=60") as r:
+                r.raise_for_status()
+                roh = await r.json()
+        return await self.hass.async_add_executor_job(logik.releases_lesen, roh)
 
     async def _feed(self, repo: str) -> list[dict[str, str]]:
         async with asyncio.timeout(ABRUF_ZEIT_S):

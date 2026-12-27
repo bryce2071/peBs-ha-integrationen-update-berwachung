@@ -121,3 +121,32 @@ def test_begrenzen_behaelt_offenes(monkeypatch):
     logik.speichern(d, {"eintraege": [vorschlag(schluessel="i", art="info"), vorschlag(schluessel="a"),
                                       vorschlag(schluessel="b")]}, [], ZEIT)
     assert {e["art"] for e in d["eintraege"].values()} == {"muss"}
+
+
+def test_betas_verdraengen_fertige_version_nicht():
+    feed = [notiz(f"2.1.0-beta.{i}") for i in range(10, 0, -1)]
+    assert logik.zu_kurz(feed, "2.0.0", None) and not logik.zu_kurz(feed[:3], "2.0.0", None)
+    assert not logik.zu_kurz([*feed[:9], notiz("v2.0.0")], "2.0.0", None)
+    assert logik.zu_kurz([*feed[:9], notiz("2.0.0")], "2.0.0", "1.9.0")
+    api = logik.releases_lesen([
+        {"tag_name": "2.1.0-beta.1", "prerelease": True}, {"tag_name": "x", "draft": True},
+        {"tag_name": "2.0.0", "name": "Zwei", "published_at": "2026-12-20T10:00:00Z", "body": "## Neu\n- Eins"},
+        {"tag_name": "2.0.0-rc1"}, {"tag_name": "1.9.9", "prerelease": True}, {"tag_name": "1.9.0"}])
+    a = logik.auswahl(api, "v2.0.0", None)
+    assert [n["version"] for n in a] == ["2.0.0", "1.9.0"]
+    assert a[0]["text"] == "## Neu\n- Eins" and a[0]["datum"] == "2026-12-20" and "vorab" not in a[0]
+    # Wer selbst eine Beta benutzt, behält sie
+    assert [n["version"] for n in logik.auswahl(api, "2.1.0-beta.1", "2.0.0-rc1")] == [
+        "2.1.0-beta.1", "2.0.0", "2.0.0-rc1", "1.9.0"]
+    for v in ("v1.3.0b1", "1.0-rc.2", "2026.1.0-dev", "1.0.0-alpha"):
+        assert logik._VORAB.search(v), v
+    for v in ("v1.2.0", "2026.12.3", "1.0.0-ha", "1.2.0-card", "1.0.0.1"):
+        assert not logik._VORAB.search(v), v
+
+
+def test_uebersehen():
+    p = pkt()
+    assert logik.uebersehen({"liste": [notiz("v1.3.0b1")]}, p)
+    assert not logik.uebersehen({"liste": [notiz("1.2.0")]}, p)
+    assert not logik.uebersehen({"liste": [notiz("v1.3.0b1")], "leser": logik.LESER}, p)
+    assert not logik.uebersehen({}, p)

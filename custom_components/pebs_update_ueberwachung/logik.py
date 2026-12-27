@@ -19,6 +19,10 @@ PAKETE_JE_ABRUF = 12
 ZEICHEN_JE_ABRUF = 40000
 MAX_EINTRAEGE = 400
 MAX_LAEUFE = 30
+FEED_VOLL = 10  # so viele Einträge zeigt der GitHub-Feed höchstens
+LESER = 2  # erhöhen, wenn gespeicherte Release-Notes neu geholt werden müssen
+
+_VORAB = re.compile(r"\d[.\-_+]?(?:a|b|c|rc|alpha|beta|dev|pre|preview|nightly)[.\-_]?\d*(?![a-z0-9])", re.I)
 
 _REPO = re.compile(r"^https://github\.com/([\w.-]+)/([\w.-]+?)(?:\.git)?(?:/|$)")
 _ATOM = "{http://www.w3.org/2005/Atom}"
@@ -113,11 +117,46 @@ def feed_lesen(xml: str) -> list[dict[str, str]]:
                     "titel": (e.findtext(f"{_ATOM}title") or "").strip(),
                     "datum": (e.findtext(f"{_ATOM}updated") or "")[:10], "url": url,
                     "text": html_text(e.findtext(f"{_ATOM}content") or "")})
-    return aus[:NOTIZEN_JE_PAKET]
+    return aus
+
+
+def releases_lesen(roh: Any) -> list[dict[str, Any]]:
+    """GitHub-API ``/releases`` → wie ``feed_lesen``, dazu ``vorab``. Entwürfe fallen weg."""
+    if not isinstance(roh, list):
+        raise ValueError("keine Release-Liste")
+    return [{"version": str(r.get("tag_name") or ""), "titel": str(r.get("name") or r.get("tag_name") or "").strip(),
+             "datum": str(r.get("published_at") or "")[:10], "url": str(r.get("html_url") or ""),
+             "text": html_text(str(r.get("body") or "").replace("\n", "<br>")), "vorab": bool(r.get("prerelease"))}
+            for r in roh if isinstance(r, dict) and not r.get("draft")]
 
 
 def _gleich(a: str, b: str) -> bool:
     return a.strip().lower().lstrip("v") == b.strip().lower().lstrip("v")
+
+
+def enthaelt(liste: list[dict[str, Any]], version: str) -> bool:
+    return any(_gleich(n["version"], version) for n in liste)
+
+
+def zu_kurz(feed: list[dict[str, Any]], neueste: str, geprueft: str | None) -> bool:
+    """Der Feed zeigt nur zehn Einträge: Viele Betas verdrängen die fertige Version oder die zuletzt geprüfte."""
+    return len(feed) >= FEED_VOLL and not (enthaelt(feed, neueste) and (not geprueft or enthaelt(feed, geprueft)))
+
+
+def auswahl(liste: list[dict[str, Any]], neueste: str, geprueft: str | None) -> list[dict[str, str]]:
+    """Was gespeichert wird: ab der angebotenen Version, ohne Vorabversionen (außer der Nutzer hat selbst eine)."""
+    for i, n in enumerate(liste):
+        if _gleich(n["version"], neueste):
+            liste = liste[i:]
+            break
+    fertig = [n for n in liste if _gleich(n["version"], neueste) or (geprueft and _gleich(n["version"], geprueft))
+              or not (n.get("vorab") or _VORAB.search(n["version"]))]
+    return [{k: v for k, v in n.items() if k != "vorab"} for n in fertig[:NOTIZEN_JE_PAKET]]
+
+
+def uebersehen(stand: dict[str, Any], p: dict[str, Any]) -> bool:
+    """Bis 1.0.1 geholt, und die angebotene Version fehlt darin: noch einmal holen."""
+    return bool(stand.get("leser") != LESER and stand.get("liste") and not enthaelt(stand["liste"], p["neueste"]))
 
 
 def neue_versionen(p: dict[str, Any], notizen: list[dict[str, str]], geprueft: str | None, heute: str
