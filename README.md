@@ -7,6 +7,9 @@ Home-Assistant-Integration mit Karte: Was ändert sich bei den installierten Int
 - **Die Karte zeigt** sie in Gruppen: „Muss geändert werden“, „Lohnt sich für dich“ und zugeklappt „Unwichtig“. Ungelesene zählen in Orange, jeder Vorschlag hat eine feste Nummer.
 - **Nichts passiert von allein:** Es wird nichts installiert, geändert oder neu gestartet.
 
+> **Start von Home Assistant (ab 1.2.1):** Neu geholt wird erst, wenn Home Assistant fertig gestartet ist – so hält das
+> Einlesen den Start nicht auf. Ein paar Minuten danach ist alles aktuell.
+
 ## Einrichten
 
 1. Im Marketplace dieses Repo als eigenes Repository (Integration) hinzufügen, installieren, Home Assistant neu starten.

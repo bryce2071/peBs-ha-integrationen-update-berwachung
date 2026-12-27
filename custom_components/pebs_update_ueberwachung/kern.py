@@ -19,7 +19,7 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.dispatcher import async_dispatcher_send
-from homeassistant.helpers.event import async_call_later, async_track_time_change, async_track_time_interval
+from homeassistant.helpers.event import async_track_time_change
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
@@ -36,6 +36,7 @@ from .const import (
     VERBUND_ZENTRALE,
     VERSION,
 )
+from .nach_start import async_call_later, async_track_time_interval
 
 _LOGGER = logging.getLogger(__name__)
 ANWEISUNG = Path(__file__).parent / "anweisung" / "arbeitsanweisung.md"
