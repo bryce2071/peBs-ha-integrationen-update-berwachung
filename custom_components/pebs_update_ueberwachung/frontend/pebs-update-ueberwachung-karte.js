@@ -3,7 +3,7 @@
  * Daten über den Websocket-Befehl pebs_update_ueberwachung/daten (nur Administratoren), Änderungen über die Dienste.
  * Optionen: tab (vorschlaege, pakete, laeufe), titel.
  */
-const VERSION = "1.0.2";
+const VERSION = "1.1.0";
 const DOMAIN = "pebs_update_ueberwachung";
 const HERKUNFT = "peBs Update-Überwachung";
 
@@ -894,6 +894,16 @@ PebsAktualisieren.STIL = `
     .pebs-ak-laeuft::after, .pebs-ak-laeuft.pebs-ak-rund, .pebs-ak-ok .pebs-ak-ikon, .pebs-ak-fehler { animation:none; }
   }
 `;
+
+// ------------------------------------------------------------------ Zeile „Zuletzt aktualisiert“ (gleich in allen peBs-Karten)
+// Steht neben jedem Aktualisieren-Knopf: immer mit Datum und Uhrzeit, z. B. „Zuletzt aktualisiert: 27.12.2026, 17:13 Uhr“.
+// zeit: ISO-Text, Millisekunden oder leer (dann „noch nie“). Reiner Text ohne HTML.
+const pebsStand = (zeit) => {
+  const d = new Date(typeof zeit === "string" ? zeit.trim().replace(/^(\d{4}-\d{2}-\d{2}) (?=\d)/, "$1T") : zeit || NaN);
+  if (Number.isNaN(d.getTime())) return "Zuletzt aktualisiert: noch nie";
+  const z = (n) => String(n).padStart(2, "0");
+  return `Zuletzt aktualisiert: ${z(d.getDate())}.${z(d.getMonth() + 1)}.${d.getFullYear()}, ${z(d.getHours())}:${z(d.getMinutes())} Uhr`;
+};
 // ------------------------------------------------------------------ Ende „Animierter Aktualisieren-Knopf“
 
 // ------------------------------------------------------------------ ✕ zum Leeren (gleich in allen peBs-Karten)
@@ -2640,7 +2650,7 @@ class PebsUpdateUeberwachungKarte extends HTMLElement {
       <ha-card>
         <div class="kopf">
           <div class="kopf-text"><div class="titel">${esc(this._config?.titel || "Update-Überwachung")}</div>
-            <div class="unter">${d?.laeuft ? "Claude sieht gerade durch …" : letzte ? `Von Claude durchgesehen: ${esc(zeitpunkt(letzte.zeit))}` : "Claude hat noch nichts durchgesehen"}</div></div>
+            <div class="unter">${d?.laeuft ? "Claude sieht gerade durch …" : letzte ? `Von Claude durchgesehen: ${esc(zeitpunkt(letzte.zeit))}` : "Claude hat noch nichts durchgesehen"}${d ? ` · ${pebsStand(d.abruf?.zeit)}` : ""}</div></div>
           <div class="knoepfe"><button class="knopf" data-aktion="aktualisieren" data-pebs-ak${d?.holt ? '="laeuft"' : ""} title="Release-Notes neuer Versionen jetzt holen"><ha-icon icon="mdi:refresh"></ha-icon><span class="breit">Aktualisieren</span></button></div>
         </div>
         ${d && !this._fehler ? this._hilfeAllgemein() : ""}
@@ -2676,6 +2686,7 @@ class PebsUpdateUeberwachungKarte extends HTMLElement {
 
   _hilfeAllgemein() {
     return this._hilfe("allgemein", "Wichtig zu wissen", [
+      "<b>Zuletzt aktualisiert (neu in 1.1):</b> Beim ⟳ steht immer mit Datum und Uhrzeit, wann die Daten zuletzt geholt wurden. Drückst du darauf, dreht es sich, bis es fertig ist – danach steht dort die neue Zeit.",
       "<b>Was hier passiert:</b> Home Assistant sammelt zweimal am Tag die Release-Notes neuer Versionen deiner Integrationen, Karten, Themes und Apps. Einmal pro Woche (sonntags) liest Claude sie durch, dazu die Neuerungen von Home Assistant, die offenen Reparaturhinweise und die Warnungen über Veraltetes im Protokoll.",
       "<b>Deine peBs-Integrationen:</b> Bei allem, was wegfällt („deprecated“), sucht Claude in deinen eigenen Integrationen, Karten, Automationen und Skripten, ob du es benutzt. Nur dann steht es unter „Muss geändert werden“.",
       "<b>Orange Zahl:</b> ungelesene Vorschläge. Sie steht gleich im Menü bei „Sonstiges“, am Tab, am Reiter und an der Gruppe. Tippst du auf „Gelesen“ oder beantwortest einen Vorschlag, zählt er nicht mehr mit; er bleibt aber stehen, bis du ihn abschließt.",
