@@ -3,7 +3,7 @@
  * Daten über den Websocket-Befehl pebs_update_ueberwachung/daten (nur Administratoren), Änderungen über die Dienste.
  * Optionen: tab (vorschlaege, pakete, laeufe), titel.
  */
-const VERSION = "1.0.0";
+const VERSION = "1.0.1";
 const DOMAIN = "pebs_update_ueberwachung";
 const HERKUNFT = "peBs Update-Überwachung";
 

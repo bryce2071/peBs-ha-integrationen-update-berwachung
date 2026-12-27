@@ -109,6 +109,14 @@ class Kern:
                 aus[p["key"]] = p
         return sorted(aus.values(), key=lambda p: p["name"].lower())
 
+    async def async_abrufen_kurz(self) -> dict[str, Any]:
+        """Dienst ``aktualisieren``: Dauert der Abruf länger, läuft er im Hintergrund weiter."""
+        aufgabe = self.entry.async_create_background_task(self.hass, self.async_abrufen(), f"{DOMAIN} Abruf")
+        fertig, _ = await asyncio.wait({aufgabe}, timeout=20)
+        if fertig:
+            return aufgabe.result()
+        return {"ok": True, "text": "Viele neue Versionen – der Abruf läuft im Hintergrund weiter."}
+
     async def async_abrufen(self) -> dict[str, Any]:
         """Release-Notes holen – nur für Pakete, deren Version sich seit dem letzten Abruf geändert hat."""
         if self.holt:
@@ -232,8 +240,14 @@ class Kern:
 
     async def async_offene_pruefung(self) -> dict[str, Any]:
         heute = self.heute()
+        # Der erste Abruf dauert Minuten: im Hintergrund, Claude fragt danach noch einmal
+        if not self.daten["abruf"] and not self.holt:
+            self.entry.async_create_background_task(self.hass, self.async_abrufen(), f"{DOMAIN} Abruf")
+            await asyncio.sleep(0)
+        if self.holt:
+            return {"warten": True, "text": "Home Assistant holt gerade die Release-Notes. Bitte in 2 Minuten erneut "
+                                            "abrufen.", "pakete": [], "weitere": 0}
         if not self.daten["lauf_offen"]:
-            await self.async_abrufen()
             self.daten["lauf_offen"] = {"beginn": self.zeit(), "neu": 0, "geprueft": 0, "aktualisiert": 0}
             await self._sichern()
         aus = logik.stapel(self.pakete(), self.daten, heute)

@@ -92,7 +92,7 @@ async def _ausfuehren(k: Kern, name: str, d: dict[str, Any]) -> ServiceResponse:
     if name == DIENST_OFFENE_PRUEFUNG:
         return await k.async_offene_pruefung()
     if name == DIENST_AKTUALISIEREN:
-        return await k.async_abrufen()
+        return await k.async_abrufen_kurz()
     if name == DIENST_CODE_SUCHEN:
         return await k.async_code_suchen(d["muster"])
     if name == DIENST_PRUEFUNG_SPEICHERN:

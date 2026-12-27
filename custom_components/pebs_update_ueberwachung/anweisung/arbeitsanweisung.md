@@ -7,6 +7,7 @@ Ziel: Der Nutzer will nicht 100 Release-Notes lesen. Er will wissen, was er änd
 `pebs_update_ueberwachung.offene_pruefung` (data `{}`) liefert einen Stapel:
 
 - `pakete`: je Paket key, name, art (system | integration | app), installiert, neueste, update (true = noch nicht installiert), zuletzt_geprueft und `versionen` (neue Versionen mit Release-Notes als Text).
+- `warten`: true heißt, Home Assistant holt gerade erst die Release-Notes – 2 Minuten warten und erneut abrufen (höchstens 8-mal).
 - `weitere`: so viele Pakete kommen danach noch. Speichere den Stapel (Schritt 4) und hol dann den nächsten, bis `pakete` leer ist.
 - `reparaturen` (offene Hinweise von Home Assistant), `warnungen` (Protokoll-Meldungen über Veraltetes), `eingerichtet` (benutzte Integrationen), `bekannte_vorschlaege` (gibt es schon, mit Stand). Diese vier sind in jedem Stapel gleich – nur einmal auswerten.
 
