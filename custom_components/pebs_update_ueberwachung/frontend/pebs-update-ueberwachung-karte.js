@@ -3,7 +3,7 @@
  * Daten über den Websocket-Befehl pebs_update_ueberwachung/daten (nur Administratoren), Änderungen über die Dienste.
  * Optionen: tab (vorschlaege, pakete, laeufe), titel.
  */
-const VERSION = "1.2.2";
+const VERSION = "1.2.3";
 const DOMAIN = "pebs_update_ueberwachung";
 const HERKUNFT = "peBs Update-Überwachung";
 
@@ -2782,6 +2782,7 @@ class PebsUpdateUeberwachungKarte extends HTMLElement {
       "<b>Umsetzen:</b> „Umsetzen lassen“ kopiert den fertigen Auftrag und öffnet einen neuen Chat mit Claude. Steht der Text dort nicht schon drin, einfach einfügen. Oder du schreibst Claude selbst „Setz Vorschlag 12 um“ – die Nummer steht an jedem Vorschlag und ändert sich nie.",
       "<b>Nichts passiert von allein:</b> Weder Home Assistant noch Claude installieren oder ändern hier etwas, solange du es nicht sagst.",
       "<b>Keine Handy-Meldungen:</b> Alles steht hier zum Nachlesen. Für eine eigene Automation gibt es den Sensor „Ungelesene Vorschläge“.",
+      "<b>✕ zum Leeren:</b> Steht in einem Such- oder Eingabefeld etwas, zeigt es rechts ein ✕ – in Suchfeldern immer, in den anderen Feldern, während du darin schreibst (am Rechner auch beim Darüberfahren). Ein Tipp darauf leert das Feld; ein Suchfeld leert sich, ohne dass die Tastatur aufgeht. Strg+Z holt den Text gleich danach zurück. Datum und Uhrzeit haben kein ✕.",
     ]);
   }
 
