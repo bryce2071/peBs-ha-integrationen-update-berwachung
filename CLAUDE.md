@@ -24,6 +24,9 @@
 - **Betas (ab 1.0.2):** Der GitHub-Feed zeigt nur zehn Einträge. Fehlt darin die angebotene oder die zuletzt geprüfte Version (`logik.zu_kurz`), holt `kern._api` 60 Releases über die GitHub-API (ohne Schlüssel, 60 Abrufe je Stunde). `logik.auswahl` lässt Vorabversionen weg. `logik.LESER` erhöhen, wenn gespeicherte Notes neu geholt werden müssen (`uebersehen`).
 - **Menü-Zahl:** Eintrag `pebs-update-ueberwachung-karte` in `www/peBs-menue-zahlen/peBs-menue-zahlen.js` (Liste `KARTEN`), Tab `updates` im Dashboard „Sonstiges“.
 
+Umbenannt am 28.12.2026: Das Repo hieß bis dahin `peBs-ha-integrationen-update-berwachung`. GitHub leitet alte Adressen
+weiter; der Marketplace behält in Home Assistant Ordner und Domain unverändert.
+
 ## Dubletten (Regel für alle peBs-Integrationen, festgelegt am 27.12.2026)
 
 - Wunsch des Nutzers: Vor jedem automatischen Anlegen oder Übernehmen prüfen, ob es das schon gibt.

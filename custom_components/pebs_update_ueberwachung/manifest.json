@@ -5,11 +5,11 @@
   "codeowners": ["@bryce2071"],
   "config_flow": true,
   "dependencies": ["frontend", "http", "websocket_api"],
-  "documentation": "https://github.com/bryce2071/peBs-ha-integrationen-update-berwachung",
+  "documentation": "https://github.com/bryce2071/peBs-ha-update-ueberwachung",
   "integration_type": "service",
   "iot_class": "cloud_polling",
-  "issue_tracker": "https://github.com/bryce2071/peBs-ha-integrationen-update-berwachung/issues",
+  "issue_tracker": "https://github.com/bryce2071/peBs-ha-update-ueberwachung/issues",
   "requirements": [],
   "single_config_entry": true,
-  "version": "1.2.3"
+  "version": "1.2.4"
 }
