@@ -247,6 +247,8 @@ def eintrag_pruefen(roh: Any) -> dict[str, Any]:
     if not (titel and text and schluessel and paket_key):
         raise ValueError("Es fehlt titel, text, schluessel oder paket.")
     tun = roh.get("tun") or []
+    if isinstance(tun, str):  # ein einzelner Schritt als Text statt als Liste (ab 1.2.5 angenommen)
+        tun = [tun]
     if not isinstance(tun, list):
         raise ValueError(f"„{titel}“: tun muss eine Liste sein.")
     url = str(roh.get("url") or "")

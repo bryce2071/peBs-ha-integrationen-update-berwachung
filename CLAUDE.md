@@ -10,7 +10,7 @@
 | Karte | `frontend/pebs-update-ueberwachung-karte.js` |
 | Text der geplanten Claude-Aufgabe / ausführlicher Ablauf | `anweisung/aufgabe.md` / `anweisung/arbeitsanweisung.md` |
 
-- **Version** steht dreimal gleich: `manifest.json`, `const.py`, Karte. Push auf `main` mit neuer Nummer erzeugt Tag und Release von selbst. Commit-Betreff `x.y.z: Was ist neu`, darunter auf Deutsch, was sich ändert. Nie von Hand taggen. Danach im Marketplace `update_information` und `download`, Home Assistant neu starten.
+- **Version** steht dreimal gleich: `manifest.json`, `const.py`, Karte. Push auf `main` mit neuer Nummer erzeugt Tag und Release von selbst. Commit-Betreff `x.y.z: Was ist neu`, darunter auf Deutsch, was sich ändert. Nie von Hand taggen. Danach im Marketplace `update_information` und `download`; den Neustart nicht selbst auslösen, sondern in die Neustart-Zentrale eintragen (`pebs_logs_auswertung.neustart`: vor der Installation `aktion: arbeite`, danach `aktion: wunsch`) – Regel des Nutzers seit 29.12.2026.
 - **Prüfen:** `python -m pytest -q tests`, `node --check` für die Karte.
 - **Öffentliches Repo:** keine Namen, Zugangsdaten oder echten Daten des Nutzers.
 - **Nur vorschlagen:** Die Integration installiert, ändert und startet nichts.
@@ -19,6 +19,7 @@
 - **Vorschläge:** Kennung = Paket + `schluessel` von Claude; dieselbe Kennung frischt auf und behält Nummer, Antwort und „gelesen“. `nummer` ist fest und wird nie neu vergeben. `info` zählt nie als ungelesen.
 - **Zahlen:** orange = ungelesen und offen (`muss` + `lohnt`), auf jeder Stufe dieselbe Summe: Menü und Tab (peBs Menü-Zahlen, liest den Sensor), Reiter, Gruppe, „NEU“ am Eintrag. In der Karte heißt die Klasse `.g-zahl`; `.zahl` ist nur eine Anzahl.
 - **Claude-Aufgabe:** Änderungen am Ablauf nur in `arbeitsanweisung.md` (kommt mit der Integration). Braucht Claude einen neuen Dienst, muss er auch in `aufgabe.md` – dann den Text der geplanten Aufgabe neu setzen.
+- **Vorschläge speichern (ab 1.2.5):** `tun` ist eine Liste kurzer Schritte; so steht es jetzt ausdrücklich in `arbeitsanweisung.md`. Kommt doch ein einzelner Text, nimmt `logik.eintrag_pruefen` ihn als einen Schritt an, statt den Eintrag abzulehnen (vorher: „tun muss eine Liste sein“, der Lauf musste neu senden). Anderes als Text oder Liste wird weiter abgelehnt.
 - **Karte:** Die Blöcke „gleich in allen peBs-Karten“ (PebsPosition … PebsVerbund) unverändert aus den anderen Karten übernehmen. Neue Funktionen zugeklappt mit `_hilfe` auf dem betroffenen Reiter erklären.
 - **Geplante Aufgabe:** Der gespeicherte Text ist genau `aufgabe.md` (seit 1.0.2 mit den Hinweisen zu Shell und BestPracticeKey). Die Aufgabe in einem Chat **ohne** angehängtes GitHub-Repo anlegen – sonst hängt sie am Repo und schlägt fehl, sobald es weg ist.
 - **Betas (ab 1.0.2):** Der GitHub-Feed zeigt nur zehn Einträge. Fehlt darin die angebotene oder die zuletzt geprüfte Version (`logik.zu_kurz`), holt `kern._api` 60 Releases über die GitHub-API (ohne Schlüssel, 60 Abrufe je Stunde). `logik.auswahl` lässt Vorabversionen weg. `logik.LESER` erhöhen, wenn gespeicherte Notes neu geholt werden müssen (`uebersehen`).

@@ -34,7 +34,7 @@ Je Vorschlag:
 - `titel`: ein Satzstück, das für sich allein verständlich ist (höchstens 100 Zeichen)
 - `text`: 1–4 Sätze: was ist neu, was heißt das für den Nutzer. Fachwörter erklären
 - `betrifft`: was bei ihm betroffen ist (z. B. „peBs Hausanalyse: sensor.py, Zeile 40“) – bei „muss“ Pflicht
-- `tun`: Schritte, die Claude oder der Nutzer zur Umsetzung machen würde
+- `tun`: Schritte, die Claude oder der Nutzer zur Umsetzung machen würde – als Liste kurzer Sätze, je Schritt ein Eintrag, höchstens 8 (z. B. `["Option X in der Karte einschalten", "Erklärung darunter anpassen"]`); gibt es nichts zu tun, `[]`
 - `frist`: nur wenn bekannt, z. B. „fällt mit Home Assistant 2027.6 weg“
 - `url`: https-Adresse der Release oder des Beitrags
 

@@ -150,3 +150,20 @@ def test_uebersehen():
     assert not logik.uebersehen({"liste": [notiz("1.2.0")]}, p)
     assert not logik.uebersehen({"liste": [notiz("v1.3.0b1")], "leser": logik.LESER}, p)
     assert not logik.uebersehen({}, p)
+
+
+def test_tun_als_text_wird_ein_schritt():
+    """Ab 1.2.5: Ein einzelner Text bei „tun“ wird als ein Schritt angenommen, anderes weiter abgelehnt."""
+    assert logik.eintrag_pruefen(vorschlag(tun="Option einschalten"))["tun"] == ["Option einschalten"]
+    assert logik.eintrag_pruefen(vorschlag(tun=["a", "b"]))["tun"] == ["a", "b"]
+    assert logik.eintrag_pruefen(vorschlag(tun=None))["tun"] == []
+    d = logik.leer()
+    r = logik.speichern(d, {"eintraege": [vorschlag(tun="Nur ein Satz")],
+                            "geprueft": [{"paket": "muster/beispiel-ha", "version": "v1.2.0"}]}, [pkt()], ZEIT)
+    assert r["ok"] and r["probleme"] == [] and d["geprueft"] == {"muster/beispiel-ha": "v1.2.0"}
+    try:
+        logik.eintrag_pruefen(vorschlag(tun={"a": 1}))
+    except ValueError as fehler:
+        assert "Liste" in str(fehler)
+    else:
+        raise AssertionError("tun als Objekt muss abgelehnt werden")
