@@ -20,7 +20,7 @@
 - **Zahlen:** orange = ungelesen und offen (`muss` + `lohnt`), auf jeder Stufe dieselbe Summe: Menü und Tab (peBs Menü-Zahlen, liest den Sensor), Reiter, Gruppe, „NEU“ am Eintrag. In der Karte heißt die Klasse `.g-zahl`; `.zahl` ist nur eine Anzahl.
 - **Claude-Aufgabe:** Änderungen am Ablauf nur in `arbeitsanweisung.md` (kommt mit der Integration). Braucht Claude einen neuen Dienst, muss er auch in `aufgabe.md` – dann den Text der geplanten Aufgabe neu setzen.
 - **Vorschläge speichern (ab 1.2.5):** `tun` ist eine Liste kurzer Schritte; so steht es jetzt ausdrücklich in `arbeitsanweisung.md`. Kommt doch ein einzelner Text, nimmt `logik.eintrag_pruefen` ihn als einen Schritt an, statt den Eintrag abzulehnen (vorher: „tun muss eine Liste sein“, der Lauf musste neu senden). Anderes als Text oder Liste wird weiter abgelehnt.
-- **Karte:** Die Blöcke „gleich in allen peBs-Karten“ (PebsPosition … PebsVerbund) unverändert aus den anderen Karten übernehmen. Neue Funktionen zugeklappt mit `_hilfe` auf dem betroffenen Reiter erklären.
+- **Karte:** Die Blöcke „gleich in allen peBs-Karten“ (PebsPosition … PebsVerbund) unverändert aus den anderen Karten übernehmen. Neue Funktionen zugeklappt mit `_hilfe` auf dem betroffenen Reiter erklären (steht seit 1.3.0 hinter dem Fragezeichen, siehe „Fragezeichen und Zahnrad“).
 - **Geplante Aufgabe:** Der gespeicherte Text ist genau `aufgabe.md` (seit 1.0.2 mit den Hinweisen zu Shell und BestPracticeKey). Die Aufgabe in einem Chat **ohne** angehängtes GitHub-Repo anlegen – sonst hängt sie am Repo und schlägt fehl, sobald es weg ist.
 - **Betas (ab 1.0.2):** Der GitHub-Feed zeigt nur zehn Einträge. Fehlt darin die angebotene oder die zuletzt geprüfte Version (`logik.zu_kurz`), holt `kern._api` 60 Releases über die GitHub-API (ohne Schlüssel, 60 Abrufe je Stunde). `logik.auswahl` lässt Vorabversionen weg. `logik.LESER` erhöhen, wenn gespeicherte Notes neu geholt werden müssen (`uebersehen`).
 - **Menü-Zahl:** Eintrag `pebs-update-ueberwachung-karte` in `www/peBs-menue-zahlen/peBs-menue-zahlen.js` (Liste `KARTEN`), Tab `updates` im Dashboard „Sonstiges“.
@@ -124,3 +124,30 @@ Das Repo ist öffentlich. Seit 6.12.2026 gilt (so für alle peBs-Repos festgeleg
 - Ohne ✕ bleiben Datum und Uhrzeit, Haken, Schieber und Dateiauswahl, schreibgeschützte Felder und Felder mit
   `data-pebs-x="aus"` – für Felder mit eigenem Knopf zum Leeren (hier keins).
 - Erklärt zugeklappt unter „Wichtig zu wissen“ (Punkt „✕ zum Leeren“, seit 1.2.3).
+
+## Fragezeichen und Zahnrad (ab 1.3.0, gemeinsamer Baustein `PebsLeiste`)
+
+- Regel des Nutzers für alle peBs-Karten (30.12.2026, Muster: peBs FRITZ!Box-Infos 1.14.0): Erklärungen stehen nur hinter
+  einem Fragezeichen, Einstellungen nur hinter einem Zahnrad – beide rechts außen in einer schmalen Zeile über der Karte.
+  Nur die Zeichen öffnen (nicht die Zeile, kein Pfeil nach unten). Der Bereich geht direkt darunter auf: Erklärungen grün
+  umrandet, Einstellungen blau (`#1976d2`), Kopf- und Fußzeile in der Rahmenfarbe mit Pfeil nach oben, beide schließen auf
+  ganzer Breite. Abschnitte der Erklärungen als kräftige Balken: „Zu den Einstellungen“ (nur solange sie offen sind),
+  „Zum Reiter …“ (nur der gerade offene Reiter – nicht überall dieselbe Hilfe), „Allgemein“.
+- Baustein `PebsLeiste` (Block „Fragezeichen und Zahnrad (gleich in allen peBs-Karten)“, Vorlage: diese Karte) –
+  unverändert übernehmen. Er hält Zeile und Bereiche in einem eigenen Knoten (`#pl`) und setzt ihn nach jedem Zeichnen an
+  den Anfang des Schattenbaums: `PebsLeiste.zeichnen(this, { hilfe, einst, einstHilfe, geaendert, neu })` direkt nach
+  dem Zeichnen, vor dem Anbinden der Klicks. Offen/zu: `PebsLeiste.offen(karte, name)`, `PebsLeiste.oeffnen(…)`.
+- peBs Menü-Zahlen (ab 2.14.0): `pebsEinstellungenPlatz()` gibt `PebsLeiste.platz(this)` zurück – bei offenen
+  Einstellungen `#pl-mz`, sonst `null`. Dort stehen die Schalter „Im Menü mitzählen“; Menü-Zahlen zeigt für die Karte kein
+  eigenes Zahnrad mehr. Hat die Karte keine eigenen Einstellungen, zeigt sie das Zahnrad nur, wenn Menü-Zahlen nachfragt.
+- In dieser Karte:
+  - Keine eigenen Einstellungen: nur das Fragezeichen; das Zahnrad erscheint für die Schalter von Menü-Zahlen.
+  - `_render` sammelt die `_hilfe`-Blöcke des offenen Reiters in `this._plTeile` (in `_hilfe`: alles außer `allgemein`) und gibt sie als „Zum Reiter …“ weiter; `_hilfeAllgemein()` steht unter „Allgemein“ und nicht mehr über den Reitern.
+  - Diese Karte ist die Vorlage für den Baustein (erste Karte damit).
+- Auf- und Zuklappen: gemeinsamer Baustein `PebsKlappen` (unverändert aus peBs News 1.10.0), eingebunden mit
+  `PebsKlappen.anbinden(shadowRoot)` – Doppelpfeil rechts an jeder aufklappbaren Zeile, ganze Zeile antippbar, Zeile
+  „Zuklappen“ am Ende; ausnehmen mit `data-pebs-klapp="aus"`. Keine eigene `summary::after`-Gestaltung in der Karte.
+- Neue Erklärungen weiter mit `_hilfe(…)` im betroffenen Reiter schreiben – sie landen von selbst hinter dem Fragezeichen.
+  Nicht wieder unten in den Reiter oder als eigenen Reiter „Hilfe“/„Einstellungen“ bauen.
+- Geprüft am 30.12.2026 im Test-Browser (echtes Chrome mit nachgebautem Home Assistant: Fragezeichen, Reiterwechsel,
+  Zuklappen, Platz für Menü-Zahlen übersteht das Neuzeichnen); im echten Home Assistant vom Nutzer noch nicht angesehen.
