@@ -3,7 +3,7 @@
  * Daten über den Websocket-Befehl pebs_update_ueberwachung/daten (nur Administratoren), Änderungen über die Dienste.
  * Optionen: tab (vorschlaege, pakete, laeufe), titel.
  */
-const VERSION = "1.3.0";
+const VERSION = "1.3.1";
 const DOMAIN = "pebs_update_ueberwachung";
 const HERKUNFT = "peBs Update-Überwachung";
 
@@ -2728,6 +2728,8 @@ PebsKlappen.gebunden = new WeakMap();
 //            das Zahnrad nur, wenn „peBs Menü-Zahlen“ Schalter für sie hat (es fragt dann pebsEinstellungenPlatz() ab).
 //   einstHilfe – Erklärung zu den Einstellungen (HTML), steht bei offenen Einstellungen als erster Abschnitt.
 //   geaendert – oranger Punkt am Zahnrad (nicht gespeicherte Änderungen).
+//   neu    – zeichnet die Karte neu, wenn ein Bereich auf- oder zugeht. Fehlt neu (Karten, die ihr Gerüst nur einmal bauen),
+//            zeichnet nur der Baustein seine Zeile und Bereiche neu.
 //   In der Karte außerdem: pebsEinstellungenPlatz() { return PebsLeiste.platz(this); }
 // Der Baustein hält seine Zeile und die beiden Bereiche in einem eigenen Knoten und setzt ihn nach jedem Zeichnen wieder
 // an den Anfang – so überleben die Schalter von „peBs Menü-Zahlen“ das Neuzeichnen. Offen/zu merkt er sich selbst:
@@ -2744,7 +2746,7 @@ class PebsLeiste {
     if (p[n] === !!auf) return;
     p[n] = !!auf;
     if (!zeichnen) return;
-    if (typeof p.opt.neu === "function") p.opt.neu(); else if (typeof karte._render === "function") karte._render();
+    if (typeof p.opt.neu === "function") p.opt.neu(); else PebsLeiste.zeichnen(karte, p.opt); // ohne „neu“ zeichnet nur der Baustein neu
   }
 
   // Für „peBs Menü-Zahlen“ (ab 2.14.0): Platz für seine Schalter, solange die Einstellungen offen sind
@@ -2786,7 +2788,6 @@ class PebsLeiste {
         if (el.dataset.unten) {
           const z = p.knoten.querySelector("#pl-leiste");
           if (typeof PebsPosition !== "undefined" && PebsPosition.zeigen) PebsPosition.zeigen(z);
-          else z?.scrollIntoView?.({ block: "nearest" });
         }
       }
     }, true);
@@ -2796,7 +2797,7 @@ class PebsLeiste {
     const p = PebsLeiste.stand(karte), o = p.opt, ziel = p.knoten.querySelector("#pl-leiste");
     const mitHilfe = typeof o.hilfe === "function", mitEinst = typeof o.einst === "function" || PebsLeiste.mzDa(p);
     if (!mitEinst && p.einst) p.einst = false;
-    const html = !mitHilfe && !mitEinst ? "" : `<div class="pl-leiste">${mitHilfe ? `<button type="button" class="pl-knopf hilfe${p.hilfe ? " an" : ""}" data-pl="hilfe" aria-expanded="${p.hilfe}" aria-label="Erklärungen" title="Erklärungen zu dem, was gerade offen ist"><ha-icon icon="mdi:help-circle-outline"></ha-icon></button>` : ""}${mitEinst ? `<button type="button" class="pl-knopf einst${p.einst ? " an" : ""}" data-pl="einst" aria-expanded="${p.einst}" aria-label="Einstellungen" title="Einstellungen${o.geaendert ? " – nicht gespeicherte Änderungen" : ""}"><ha-icon icon="mdi:cog-outline"></ha-icon>${o.geaendert ? `<span class="pl-punkt">•</span>` : ""}</button>` : ""}</div>`;
+    const html = !mitHilfe && !mitEinst ? "" : `<div class="pl-leiste">${mitHilfe ? `<button type="button" class="pl-knopf pl-k-hilfe${p.hilfe ? " an" : ""}" data-pl="hilfe" aria-expanded="${p.hilfe}" aria-label="Erklärungen" title="Erklärungen zu dem, was gerade offen ist"><ha-icon icon="mdi:help-circle-outline"></ha-icon></button>` : ""}${mitEinst ? `<button type="button" class="pl-knopf pl-k-einst${p.einst ? " an" : ""}" data-pl="einst" aria-expanded="${p.einst}" aria-label="Einstellungen" title="Einstellungen${o.geaendert ? " – nicht gespeicherte Änderungen" : ""}"><ha-icon icon="mdi:cog-outline"></ha-icon>${o.geaendert ? `<span class="pl-punkt">•</span>` : ""}</button>` : ""}</div>`;
     if (p.leisteHtml !== html) { ziel.innerHTML = html; p.leisteHtml = html; }
   }
 
@@ -2811,17 +2812,18 @@ class PebsLeiste {
     PebsLeiste.leiste(karte);
     const teil = (titel, html) => (html ? `<div class="pl-teil"><div class="pl-titel">${titel}</div>${html}</div>` : "");
     const hilfe = k.querySelector("#pl-hilfe"), einst = k.querySelector("#pl-einst");
+    // zuerst die Einstellungen: Ihre Erklärung („Zu den Einstellungen“) kann dabei erst entstehen
+    einst.hidden = !p.einst;
+    const eigen = p.einst && typeof opt.einst === "function" ? opt.einst() || "" : "";
+    const ziel = k.querySelector("#pl-einst-inhalt");
+    ziel.innerHTML = eigen;
+    ziel.hidden = !eigen;
     const hilfeAuf = p.hilfe && typeof opt.hilfe === "function";
     hilfe.hidden = !hilfeAuf;
     k.querySelector("#pl-hilfe-inhalt").innerHTML = hilfeAuf
       ? (p.einst && opt.einstHilfe ? teil("Zu den Einstellungen", typeof opt.einstHilfe === "function" ? opt.einstHilfe() : opt.einstHilfe) : "")
         + (opt.hilfe() || []).filter(Boolean).map(([t, h]) => teil(t, h)).join("")
       : "";
-    einst.hidden = !p.einst;
-    const eigen = p.einst && typeof opt.einst === "function" ? opt.einst() || "" : "";
-    const ziel = k.querySelector("#pl-einst-inhalt");
-    ziel.innerHTML = eigen;
-    ziel.hidden = !eigen;
   }
 
   static stil() {
@@ -2831,7 +2833,7 @@ class PebsLeiste {
       .pl-leiste { display: flex; justify-content: flex-end; align-items: center; gap: 2px; min-height: 32px; padding: 0 8px; }
       .pl-knopf { position: relative; flex: none; display: flex; align-items: center; justify-content: center; width: 40px; height: 32px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--secondary-text-color); cursor: pointer; --mdc-icon-size: 20px; }
       .pl-knopf:hover, .pl-knopf:focus-visible { color: var(--primary-color); background: color-mix(in srgb, var(--primary-color) 10%, transparent); outline: none; }
-      .pl-knopf.einst.an { color: #1976d2; } .pl-knopf.hilfe.an { color: var(--success-color, #43a047); }
+      .pl-knopf.pl-k-einst.an { color: #1976d2; } .pl-knopf.pl-k-hilfe.an { color: var(--success-color, #43a047); }
       .pl-punkt { position: absolute; top: -2px; right: 4px; font-size: 20px; line-height: 1; color: var(--accent-color, #ff9800); }
       .pl { --pl-farbe: #1976d2; --pl-grund: color-mix(in srgb, var(--primary-text-color) 7%, ${grund}); --pl-kopf: color-mix(in srgb, var(--primary-text-color) 28%, ${grund});
         margin: 0 8px 8px; border: 2px solid var(--pl-farbe); border-radius: 12px; overflow: hidden; background: var(--pl-grund); color: var(--primary-text-color); }
@@ -2845,14 +2847,18 @@ class PebsLeiste {
       .pl-hilfe .pl-inhalt { padding-top: 0; } .pl-hilfe .pl-teil:first-child > .pl-titel { margin-top: 0; }
       .pl-einst #pl-einst-inhalt h4 { margin: 14px -12px 8px; padding: 6px 12px; background: var(--pl-kopf); font-size: 13.5px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
       .pl-einst #pl-einst-inhalt > :first-child > h4:first-child, .pl-einst #pl-einst-inhalt > h4:first-child { margin-top: -6px; }
-      /* Erklärungen als Zeilen (Baustein _hilfe: details.pebs-hilfe; FRITZ!Box-Art: details.erkl) */
-      .pl details.pebs-hilfe, .pl details.erkl { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; }
-      .pl details.pebs-hilfe + details.pebs-hilfe, .pl details.erkl + details.erkl { border-top: 1px solid color-mix(in srgb, var(--pl-farbe) 18%, transparent); }
-      .pl details.pebs-hilfe > summary, .pl details.erkl > summary { display: flex; align-items: center; gap: 6px; margin: 0; padding: 8px 0; font-size: 14px; font-weight: 400; color: var(--primary-text-color); cursor: pointer; list-style: none; }
-      .pl details.pebs-hilfe > summary::-webkit-details-marker, .pl details.erkl > summary::-webkit-details-marker { display: none; }
-      .pl details.pebs-hilfe > summary ha-icon, .pl details.erkl > summary ha-icon { --mdc-icon-size: 18px; flex: none; color: var(--secondary-text-color); }
-      .pl details.pebs-hilfe .pebs-hilfe-pfeil { display: none; }
-      .pl .pebs-hilfe-text, .pl .erkl-text { font-size: 13.5px; line-height: 1.45; padding: 0 0 4px; }
+      /* Einstellungen, die die Karte bisher als eigenen Kasten (.einst) in sich zeigte: ohne dessen Rahmen */
+      #pl .pl-einst .einst { border: 0; border-radius: 0; padding: 0; margin: 0; background: none; }
+      /* Erklärungen als Zeilen – gleich, wie die Karte ihre zugeklappten Erklärungen baut (details.pebs-hilfe, .hilfe, .erkl …) */
+      #pl .pl-hilfe details { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+      #pl .pl-hilfe details + details { border-top: 1px solid color-mix(in srgb, var(--pl-farbe) 18%, transparent); }
+      #pl .pl-hilfe details > summary { display: flex; align-items: center; gap: 6px; margin: 0; padding: 8px 0; font-size: 14px; font-weight: 400; color: var(--primary-text-color); cursor: pointer; list-style: none; }
+      #pl .pl-hilfe details > summary::-webkit-details-marker { display: none; }
+      #pl .pl-hilfe details > summary ha-icon { --mdc-icon-size: 18px; flex: none; color: var(--secondary-text-color); transform: none; }
+      #pl .pl-hilfe details > summary .pebs-hilfe-pfeil, #pl .pl-hilfe details > summary .pfeil, #pl .pl-hilfe details > summary ha-icon[icon^="mdi:chevron"] { display: none; }
+      #pl .pl-hilfe details > :not(summary) { font-size: 13.5px; line-height: 1.45; color: var(--primary-text-color); }
+      #pl .pl-hilfe details ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 5px; }
+      #pl .pl-hilfe details p { margin: 6px 0 0; }
       @media print { #pl { display: none; } }
     `;
   }
