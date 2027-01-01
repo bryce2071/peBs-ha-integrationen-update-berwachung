@@ -63,7 +63,7 @@ SCHEMATA = {
         vol.Optional("lauf"): dict}),
     DIENST_DATEN: vol.Schema({vol.Optional("nummer"): vol.Coerce(int)}),
     DIENST_HINWEIS_ANTWORT: vol.Schema({
-        vol.Required("id"): _KURZ, vol.Required("status"): vol.In([*STATUS, "spaeter", *ALIAS]),
+        vol.Required("id"): _KURZ, vol.Required("status"): vol.Any(vol.In([*STATUS, "spaeter", *ALIAS]), vol.Match(r"^eigen:\S.{0,79}$")),
         vol.Optional("spaeter"): vol.Any(None, "", lambda w: cv.date(w).isoformat())}),
     DIENST_GELESEN: vol.Schema({
         vol.Optional("ids", default=list): vol.All(cv.ensure_list, vol.Length(max=400), [_KURZ]),

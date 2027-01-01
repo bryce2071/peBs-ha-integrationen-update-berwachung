@@ -3,7 +3,7 @@
  * Daten über den Websocket-Befehl pebs_update_ueberwachung/daten (nur Administratoren), Änderungen über die Dienste.
  * Optionen: tab (vorschlaege, pakete, laeufe), titel.
  */
-const VERSION = "1.4.1";
+const VERSION = "1.5.0";
 const DOMAIN = "pebs_update_ueberwachung";
 const HERKUNFT = "peBs Update-Überwachung";
 
@@ -25,10 +25,10 @@ const sicher = (url) => (/^https?:\/\//.test(String(url || "")) ? String(url) : 
 // Hinweise abhaken – dieselben Zustände wie „Zu tun“ im peBs Assistenten (gleiche Schlüssel und Texte).
 // Abgeschlossen sind erledigt und die drei ohne Tun (nichts zu tun, nein – mache ich nicht, ignoriert); „später“ stellt
 // einen Hinweis bis zu einem Tag zurück.
-const AUFGABE_STATUS = [["offen", "offen"], ["zu_pruefen", "zu prüfen"], ["zu_klaeren", "zu klären"], ["wartet", "wartet auf Antwort"], ["erledigt", "erledigt"], ["hat_sich_erledigt", "nichts zu tun"], ["abgelehnt", "nein – mache ich nicht"], ["ignoriert", "ignoriert"]];
+const AUFGABE_STATUS = [["offen", "offen"], ["zu_pruefen", "zu prüfen"], ["zu_klaeren", "zu klären"], ["wartet", "wartet auf Antwort"], ["erledigt", "erledigt"], ["hat_sich_erledigt", "nichts zu tun"], ["abgelehnt", "nein – mache ich nicht"], ["ignoriert", "ignoriert"], ["falsch", "stimmt nicht"]];
 const STATUS_NAME = { ...Object.fromEntries(AUFGABE_STATUS), spaeter: "später" };
-const STATUS_ABSCHLUSS = ["erledigt", "hat_sich_erledigt", "abgelehnt", "ignoriert"];
-const STATUS_OHNE_TUN = { hat_sich_erledigt: "mdi:minus-circle-outline", abgelehnt: "mdi:close-circle-outline", ignoriert: "mdi:cancel" };
+const STATUS_ABSCHLUSS = ["erledigt", "hat_sich_erledigt", "abgelehnt", "ignoriert", "falsch"];
+const STATUS_OHNE_TUN = { hat_sich_erledigt: "mdi:minus-circle-outline", abgelehnt: "mdi:close-circle-outline", ignoriert: "mdi:cancel", falsch: "mdi:alert-remove-outline" };
 const tagIso = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 const tagPlus = (n) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + n); return tagIso(d); };
 const monatPlus = (n) => {
@@ -40,10 +40,19 @@ const monatPlus = (n) => {
 const tagText = (iso) => new Date(`${String(iso).slice(0, 10)}T12:00:00`).toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit" });
 const SPAETER_WAHL = [["Morgen", () => tagPlus(1)], ["In 3 Tagen", () => tagPlus(3)], ["In 1 Woche", () => tagPlus(7)], ["In 2 Wochen", () => tagPlus(14)], ["In 1 Monat", () => monatPlus(1)]];
 // Auswahl an jedem Hinweis: was noch zu tun ist (mit „später …“), darunter die Abschlüsse – wie im Assistenten
-const statusWahl = (st, spaeter = "") => [
-  ["noch zu tun", [...AUFGABE_STATUS.filter(([k]) => !STATUS_ABSCHLUSS.includes(k)), ["spaeter", st === "spaeter" && spaeter ? `später – ab ${datum(spaeter)}` : "später …"]]],
-  ["abschließen", AUFGABE_STATUS.filter(([k]) => STATUS_ABSCHLUSS.includes(k))],
-].map(([titel, liste]) => `<optgroup label="${titel}">${liste.map(([k, n]) => `<option value="${k}" ${k === st ? "selected" : ""}>${n}</option>`).join("")}</optgroup>`).join("");
+const EIGENE_ANTWORTEN = new Set();
+const stEsc = (t) => String(t == null ? "" : t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+// eigene Antworten (ab 1.5): Wert „eigen:<Text>“, gesammelt aus den Hinweisen, die eine tragen
+const statusWahl = (st, spaeter = "", eigen = "") => {
+  if (eigen) EIGENE_ANTWORTEN.add(String(eigen));
+  const eigene = [...EIGENE_ANTWORTEN].sort((a, b) => a.localeCompare(b, "de")).map((t) => [`eigen:${t}`, t]);
+  const wahl = eigen ? `eigen:${eigen}` : st;
+  return [
+    ["noch zu tun", [...AUFGABE_STATUS.filter(([k]) => !STATUS_ABSCHLUSS.includes(k)), ["spaeter", st === "spaeter" && spaeter ? `später – ab ${tagText(spaeter)}` : "später …"]]],
+    ["abschließen", AUFGABE_STATUS.filter(([k]) => STATUS_ABSCHLUSS.includes(k))],
+    ...(eigene.length ? [["eigene Antworten", eigene]] : []),
+  ].map(([titel, liste]) => `<optgroup label="${titel}">${liste.map(([k, n]) => `<option value="${stEsc(k)}" ${k === wahl ? "selected" : ""}>${stEsc(n)}</option>`).join("")}</optgroup>`).join("");
+};
 
 // ------------------------------------------------------------------ Position halten (gleich in allen peBs-Karten)
 // Was man antippt, bleibt beim Neuzeichnen der Karte genau an seiner Stelle auf dem Bildschirm – auch wenn sie kurz
@@ -3335,6 +3344,7 @@ class PebsUpdateUeberwachungKarte extends HTMLElement {
       "<b>Umsetzen:</b> „Umsetzen lassen“ kopiert den fertigen Auftrag und öffnet einen neuen Chat mit Claude. Steht der Text dort nicht schon drin, einfach einfügen. Oder du schreibst Claude selbst „Setz Vorschlag 12 um“ – die Nummer steht an jedem Vorschlag und ändert sich nie.",
       "<b>Nichts passiert von allein:</b> Weder Home Assistant noch Claude installieren oder ändern hier etwas, solange du es nicht sagst.",
       "<b>Keine Handy-Meldungen:</b> Alles steht hier zum Nachlesen. Für eine eigene Automation gibt es den Sensor „Ungelesene Vorschläge“.",
+      "<b>„Stimmt nicht“ und eigene Antworten (neu in 1.5):</b> In der Auswahl „Zustand“ gibt es unter „abschließen“ jetzt <b>stimmt nicht</b> – für Hinweise, die falsch sind. Der Hinweis ist damit abgeschlossen, ohne dass etwas zu tun war; schreib in die Notiz, was wirklich war. Über das Suchfeld der Liste („Suchen oder neu …“) kannst du auch eine <b>eigene Antwort</b> eintippen, z. B. „ist längst bezahlt“: Die Integration liest daraus den passenden Zustand (erledigt, stimmt nicht, später …); erkennt sie nichts, steht der Hinweis auf „zu klären“ und zeigt deinen Text. Eigene Antworten stehen danach unter „eigene Antworten“ in der Liste, solange ein Hinweis sie trägt. Im Persönlichen Assistenten steht dafür unter „Anders beantworten …“ der Zustand „stimmt nicht“ und das Feld „Eigene Antwort“. Gespeichert bleibt eine Antwort so lange wie der Hinweis selbst.",
       "<b>Zustand als helles Feld mit Liste (neu in 1.4):</b> Der Zustand eines Eintrags ist kein Auswahlfeld des Geräts mehr, sondern ein helles Feld mit dem jetzigen Zustand und einem Pfeil – so wie „Gerätekategorie“ in der Geräteverwaltung und „Stand“ in der Hausanalyse. Antippen klappt direkt darunter die Liste auf: der jetzige Zustand ist blau hinterlegt, oben grenzt ein Suchfeld die Liste ein (die Tastatur geht erst auf, wenn du hineintippst). Eine Zeile antippen speichert sofort wie bisher; noch einmal aufs Feld tippen klappt die Liste ohne Änderung zu.",
       "<b>✕ zum Leeren:</b> Steht in einem Such- oder Eingabefeld etwas, zeigt es rechts ein ✕ – in Suchfeldern immer, in den anderen Feldern, während du darin schreibst (am Rechner auch beim Darüberfahren). Ein Tipp darauf leert das Feld; ein Suchfeld leert sich, ohne dass die Tastatur aufgeht. Strg+Z holt den Text gleich danach zurück. Datum und Uhrzeit haben kein ✕.",
     ]);
@@ -3429,7 +3439,7 @@ class PebsUpdateUeberwachungKarte extends HTMLElement {
       s.wieder ? `<span class="chip wieder"><ha-icon icon="mdi:alarm"></ha-icon>wieder da</span>` : "",
       st === "spaeter" ? `<span class="chip spaeter"><ha-icon icon="mdi:alarm-snooze"></ha-icon>kommt ${esc(tagText(s.spaeter))} wieder</span><button class="link klein-link" data-aktion="h-zurueckholen" data-id="${esc(e.id)}" data-spaeter="${esc(s.spaeter)}">jetzt zurückholen</button>` : "",
       zu ? `<span class="chip ${st === "erledigt" ? "gut" : ""}"${s.notiz ? ` title="${esc(s.notiz)}"` : ""}>${esc(STATUS_NAME[st] || st)}${s.zeit ? ` ${esc(datum(s.zeit))}` : ""}${s.von === "claude" ? " · von Claude" : ""}</span>` : "",
-      `<select class="st-wahl st-${esc(st)}" data-hinweis="${esc(e.id)}" data-vorher="${esc(st)}" data-spaeter="${esc(s.spaeter || "")}" title="Zustand ändern">${statusWahl(st, s.spaeter)}</select>`,
+      `<select class="st-wahl st-${esc(st)}" data-pebs-aw-neu data-hinweis="${esc(e.id)}" data-vorher="${esc(st)}" data-spaeter="${esc(s.spaeter || "")}" title="Zustand ändern">${statusWahl(st, s.spaeter, s.eigen)}</select>`,
     ].join("")}</div>`;
     const knoepfe = info || zu ? "" : `<div class="knoepfe e-knoepfe">
       <a class="knopf klein" data-aktion="umsetzen" data-id="${esc(e.id)}" href="https://claude.ai/new?q=${encodeURIComponent(this._auftrag(e))}" target="_blank" rel="noopener noreferrer"><ha-icon icon="mdi:auto-fix"></ha-icon>Umsetzen lassen</a>
@@ -3492,7 +3502,8 @@ class PebsUpdateUeberwachungKarte extends HTMLElement {
   async _hStatusWahl(el) {
     const id = el.dataset.hinweis;
     const vorher = el.dataset.vorher || "offen";
-    const neu = el.value;
+    const wahl = el.selectedOptions && el.selectedOptions[0];
+      const neu = wahl && wahl.hasAttribute("data-pebs-aw-eigen") ? `eigen:${el.value.trim()}` : el.value; // neu eingetippt = eigene Antwort
     el.blur();
     const zurueck = { status: vorher, spaeter: el.dataset.spaeter || "" };
     if (neu === "spaeter") { // erst den Tag wählen – ein Tipp darauf stellt zurück
