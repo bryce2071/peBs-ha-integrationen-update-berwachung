@@ -28,6 +28,8 @@ from .const import (
     DIENST_ANWEISUNG,
     DIENST_CODE_SUCHEN,
     DIENST_DATEN,
+    DIENST_ASSISTENT_ENTSCHEIDEN,
+    DIENST_ASSISTENT_OFFEN,
     DIENST_EINTRAG_ERLEDIGT,
     DIENST_GELESEN,
     DIENST_HINWEIS_ANTWORT,
@@ -75,8 +77,14 @@ SCHEMATA = {
         vol.Optional("rueckgaengig", default=False): cv.boolean,
         vol.Optional("ziele", default=list): vol.All(cv.ensure_list, vol.Length(max=20), [_KURZ]),
     }, extra=vol.REMOVE_EXTRA),
+    DIENST_ASSISTENT_OFFEN: vol.Schema({vol.Optional("mit_verworfen", default=False): cv.boolean}),
+    DIENST_ASSISTENT_ENTSCHEIDEN: vol.Schema({
+        vol.Required("gruppe"): vol.All(cv.string, vol.Length(max=40)),
+        vol.Required("id"): vol.All(cv.string, vol.Length(max=160)),
+        vol.Required("aktion"): vol.All(cv.string, vol.Length(max=40)),
+        vol.Optional("werte"): vol.Any(None, dict), vol.Optional("trotzdem"): cv.boolean}),
 }
-NUR_ANTWORT = (DIENST_ANWEISUNG, DIENST_OFFENE_PRUEFUNG, DIENST_CODE_SUCHEN, DIENST_DATEN)
+NUR_ANTWORT = (DIENST_ASSISTENT_OFFEN, DIENST_ANWEISUNG, DIENST_OFFENE_PRUEFUNG, DIENST_CODE_SUCHEN, DIENST_DATEN)
 
 
 def _geladen(hass: HomeAssistant) -> Kern | None:
@@ -103,6 +111,10 @@ async def _ausfuehren(k: Kern, name: str, d: dict[str, Any]) -> ServiceResponse:
         return await k.async_gelesen(d["ids"], d["alle"], d["ungelesen"])
     if name == DIENST_EINTRAG_ERLEDIGT:
         return await k.async_eintrag_erledigt(d["ziel"], d["auftrag"], d["grund"], d["rueckgaengig"], d["ziele"])
+    if name == DIENST_ASSISTENT_OFFEN:
+        return k.assistent_offen()
+    if name == DIENST_ASSISTENT_ENTSCHEIDEN:
+        return await k.async_assistent_entscheiden(d["gruppe"], d["id"], d["aktion"])
     ansicht = k.ansicht()
     if "nummer" in d:
         return {"eintraege": [e for e in ansicht["eintraege"] if e["nummer"] == d["nummer"]]}
@@ -119,6 +131,8 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         if call.context.user_id:
             benutzer = await hass.auth.async_get_user(call.context.user_id)
             if benutzer is None or not benutzer.is_admin:
+                if call.service == DIENST_ASSISTENT_OFFEN:  # „Zu entscheiden“ sieht die ganze Familie – hier nichts dabei
+                    return k.assistent_offen(False)
                 raise Unauthorized(context=call.context)
         return await _ausfuehren(k, call.service, dict(call.data))
 

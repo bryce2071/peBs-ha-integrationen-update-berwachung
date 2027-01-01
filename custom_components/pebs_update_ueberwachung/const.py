@@ -4,7 +4,7 @@ from __future__ import annotations
 
 DOMAIN = "pebs_update_ueberwachung"
 NAME = "peBs Update-Überwachung"
-VERSION = "1.5.0"
+VERSION = "1.6.0"
 
 # Karte (wird von der Integration ausgeliefert und auf allen Dashboards geladen)
 STATIC_URL = "/pebs_update_ueberwachung_dateien"
@@ -30,3 +30,5 @@ DIENST_AKTUALISIEREN = "aktualisieren"
 DIENST_HINWEIS_ANTWORT = "hinweis_antwort"
 DIENST_GELESEN = "gelesen"
 DIENST_EINTRAG_ERLEDIGT = "eintrag_erledigt"
+DIENST_ASSISTENT_OFFEN = "assistent_offen"  # für „Zu entscheiden“ im peBs Assistenten (lernen.py)
+DIENST_ASSISTENT_ENTSCHEIDEN = "assistent_entscheiden"

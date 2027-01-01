@@ -35,7 +35,8 @@ _LANG = re.compile(r"[A-Za-z0-9+/_=-]{32,}")
 
 def leer() -> dict[str, Any]:
     return {"eintraege": {}, "antworten": {}, "gelesen": {}, "nummer": 0, "geprueft": {},
-            "notizen": {}, "laeufe": [], "lauf_offen": None, "abruf": None}
+            "notizen": {}, "laeufe": [], "lauf_offen": None, "abruf": None,
+            "lernen": {"wissen": [], "eigene": {}}}
 
 
 def ergaenzen(daten: Any) -> dict[str, Any]:

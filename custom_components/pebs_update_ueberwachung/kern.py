@@ -24,6 +24,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from . import hinweise, logik
+from . import lernen as ln
 from .const import (
     ABRUF_PAUSE_S,
     ABRUF_STUNDEN,
@@ -50,6 +51,8 @@ class Kern:
         self.entry = entry
         self.store = Store(hass, SPEICHER_VERSION, f"{DOMAIN}.{entry.entry_id}")
         self.daten = logik.leer()
+        # Vorschläge stuft das Gelernte nie herunter: „Info“ hätte hier keinen Kreis zum Abhaken
+        self.lernen = ln.Lernen(hass, DOMAIN, NAME, lambda: self.daten, self.async_hinweis_antwort, self._sichern)
         self.aenderung = 0
         self.holt = False
         self._abmelden: list[Any] = []
@@ -58,6 +61,7 @@ class Kern:
 
     async def async_start(self) -> None:
         self.daten = logik.ergaenzen(await self.store.async_load())
+        self._gelernt = self.lernen.start()
         self._abmelden += [
             async_call_later(self.hass, START_WARTEN_S, self._takt),
             async_track_time_interval(self.hass, self._takt, timedelta(hours=ABRUF_STUNDEN)),
@@ -67,6 +71,7 @@ class Kern:
 
     @callback
     def stop(self) -> None:
+        self._gelernt()
         for ab in self._abmelden:
             ab()
         self._abmelden.clear()
@@ -282,6 +287,7 @@ class Kern:
         eintraege = self.hass.config_entries.async_entries()
         return {**aus, "heute": heute, "home_assistant": HA_VERSION, "reparaturen": self.reparaturen(),
                 "warnungen": self.warnungen(), "bekannte_vorschlaege": bekannt,
+                "frueher_geantwortet": self.lernen.fuer_claude(),
                 "eingerichtet": sorted({e.domain for e in eintraege if not e.disabled_by})}
 
     async def async_code_suchen(self, muster: list[str]) -> dict[str, Any]:
@@ -299,7 +305,7 @@ class Kern:
 
     def ansicht(self) -> dict[str, Any]:
         heute = self.heute()
-        liste = logik.eintraege(self.daten, heute)
+        liste = self.liste()
         pakete = []
         for p in self.pakete():
             pakete.append({k: p[k] for k in ("key", "name", "art", "installiert", "neueste", "update", "url")}
@@ -308,6 +314,22 @@ class Kern:
         return {"version": VERSION, "eintraege": liste, "zahlen": logik.zaehlen(liste), "pakete": pakete,
                 "laeufe": self.daten["laeufe"], "laeuft": bool(self.daten["lauf_offen"]), "abruf": self.daten["abruf"],
                 "holt": self.holt, "aenderung": self.aenderung}
+
+    def liste(self) -> list[dict[str, Any]]:
+        """Alle Vorschläge mit Antwort und dem, was du früher zur selben Sache geantwortet hast."""
+        liste = logik.eintraege(self.daten, self.heute())
+        self.lernen.anwenden(liste)
+        return liste
+
+    def assistent_offen(self, darf: bool = True) -> dict[str, Any]:
+        """Für „Zu entscheiden“ im peBs Assistenten (ab 1.6.0): nur die Frage, was eine unklare eigene Antwort bedeutet –
+        die Vorschläge selbst bleiben in der Karte (Entscheidung des Nutzers)."""
+        return {"ok": True, "name": NAME, "gruppen": self.lernen.gruppen([]) if darf else []}
+
+    async def async_assistent_entscheiden(self, gruppe: str, eid: str, aktion: str) -> dict[str, Any]:
+        if gruppe != ln.GRUPPE:
+            return {"ok": False, "fehler": f"Unbekannter Bereich „{gruppe}“."}
+        return await self.lernen.entscheiden(eid, aktion)
 
     def _finden(self, kennung: Any) -> dict[str, Any] | None:
         """Vorschlag nach id oder nach seiner Nummer."""
@@ -335,6 +357,7 @@ class Kern:
         await self._sichern()
         return {"ok": True, "ids": geaendert}
 
+    @ln.lernend
     async def async_hinweis_antwort(self, kennung: str, status: str, spaeter: str | None = None) -> dict[str, Any]:
         e = self._finden(kennung)
         if e is None:
@@ -346,6 +369,7 @@ class Kern:
         except ValueError as err:
             return {"ok": False, "fehler": str(err)}
         self._setzen(hid, neu)
+        self.liste()  # merkt sich die Antwort (lernen.py)
         await self._sichern()
         self._verbund_melden_spaeter(e, alt)
         st, vor = hinweise.stand(neu, heute), hinweise.stand(alt, heute)
